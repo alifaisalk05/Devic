@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Device Verification</title>
+</head>
+<body>
+  <h2>🔒 Verifying Device...</h2>
+  <script>
+    // Simple fingerprint generation using browser features
+    async function getFingerprint() {
+      const fp = [
+        navigator.userAgent,
+        navigator.language,
+        screen.height,
+        screen.width,
+        screen.colorDepth,
+        new Date().getTimezoneOffset(),
+        Intl.DateTimeFormat().resolvedOptions().timeZone
+      ].join(';');
+      return btoa(fp); // Encode to base64
+    }
+
+    async function verify() {
+      const tg = window.Telegram.WebApp;
+      const user_id = tg.initDataUnsafe.user.id;
+      const fingerprint = await getFingerprint();
+
+      fetch("https://your-api.vercel.app/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id, fingerprint })
+      }).then(async res => {
+        const data = await res.json();
+        if (res.status === 200) {
+          tg.sendData("verified");
+        } else {
+          tg.sendData("blocked");
+        }
+        tg.close();
+      });
+    }
+
+    Telegram.WebApp.ready();
+    verify();
+  </script>
+</body>
+</html>
